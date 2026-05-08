@@ -74,6 +74,9 @@ class EngineCoreRequest(
     current_wave: int = 0
     priority: int = 0
 
+    # PolyServe: per-token latency SLO in milliseconds.
+    slo_per_token_latency_ms: float | None = None
+
     trace_headers: Mapping[str, str] | None = None
     resumable: bool = False
 

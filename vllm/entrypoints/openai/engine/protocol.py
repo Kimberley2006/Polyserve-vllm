@@ -312,6 +312,14 @@ class GenerateRequest(BaseModel):
             "if the served model does not use priority scheduling."
         ),
     )
+    slo_per_token_latency_ms: float | None = Field(
+        default=None,
+        description=(
+            "Target per-token generation latency in milliseconds. Used by "
+            "the multi-SLO scheduler to classify requests into SLO bins. "
+            "Lower values indicate tighter latency requirements."
+        ),
+    )
     kv_transfer_params: dict[str, Any] | None = Field(
         default=None,
         description="KVTransfer parameters used for disaggregated serving.",

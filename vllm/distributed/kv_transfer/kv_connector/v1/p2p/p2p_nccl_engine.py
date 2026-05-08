@@ -155,6 +155,7 @@ class P2pNcclEngine:
             # PUT or PUT_ASYNC
             # tensor_id: torch.Tensor
             self.send_queue: deque[SendQueueItem] = deque()
+            self._in_flight: int = 0  # items dequeued but not yet sent
             if self.send_type == "PUT_ASYNC":
                 self._send_thread = threading.Thread(
                     target=self.send_async, daemon=True
@@ -392,6 +393,7 @@ class P2pNcclEngine:
                     )
             elif data["cmd"] == "PUT":
                 tensor_id = data["tensor_id"]
+                logger.info("📥listen got PUT, tensor_id:%s, from:%s", tensor_id, remote_address.decode())
                 try:
                     with torch.cuda.stream(self.recv_stream):
                         tensor = torch.empty(
@@ -399,9 +401,12 @@ class P2pNcclEngine:
                             dtype=getattr(torch, data["dtype"]),
                             device=self.device,
                         )
+                    logger.info("📥listen allocated tensor, sending ACK for tensor_id:%s", tensor_id)
                     self.router_socket.send_multipart([remote_address, b"0"])
                     comm, rank = self.comms[remote_address.decode()]
+                    logger.info("📥listen starting NCCL recv, tensor_id:%s, rank:%d", tensor_id, rank)
                     self.recv(comm, tensor, rank ^ 1, self.recv_stream)
+                    logger.info("📥listen NCCL recv done, tensor_id:%s", tensor_id)
                     tensor_size = tensor.element_size() * tensor.numel()
                     if self.buffer_size + tensor_size > self.buffer_size_threshold:
                         # Store Tensor in memory pool
@@ -479,20 +484,22 @@ class P2pNcclEngine:
                 while not self.send_queue:
                     self.send_queue_cv.wait()
                 item = self.send_queue.popleft()
-                if not self.send_queue:
-                    self.send_queue_cv.notify()
+                self._in_flight += 1
             self.send_sync(item)
+            with self.send_queue_cv:
+                self._in_flight -= 1
+                self.send_queue_cv.notify_all()
 
     def wait_for_sent(self):
         if self.send_type == "PUT_ASYNC":
             start_time = time.time()
             with self.send_queue_cv:
-                while self.send_queue:
+                while self.send_queue or self._in_flight > 0:
                     self.send_queue_cv.wait()
             duration = time.time() - start_time
             logger.debug(
-                "🚧[PUT_ASYNC]It took %.3fms to wait for the send_queue"
-                " to be empty, rank:%d",
+                "🚧[PUT_ASYNC]It took %.3fms to wait for all sends"
+                " to complete, rank:%d",
                 duration * 1000,
                 self.rank,
             )
@@ -513,9 +520,12 @@ class P2pNcclEngine:
             "shape": tensor.shape,
             "dtype": str(tensor.dtype).replace("torch.", ""),
         }
+        logger.info("📤send_sync sending PUT, tensor_id:%s, to:%s, rank:%d", item.tensor_id, item.remote_address, rank)
         sock.send(msgpack.dumps(data))
 
+        logger.info("📤send_sync waiting for response, tensor_id:%s", item.tensor_id)
         response = sock.recv()
+        logger.info("📤send_sync got response:%s, tensor_id:%s", response, item.tensor_id)
         if response != b"0":
             logger.error(
                 "🔴Send Tensor, Peer Out Of Memory/Threshold, %s 👉 %s, "

@@ -345,6 +345,13 @@ class ChatCompletionRequest(OpenAIBaseModel):
         default=None,
         description="KVTransfer parameters used for disaggregated serving.",
     )
+    slo_per_token_latency_ms: float | None = Field(
+        default=None,
+        description=(
+            "Target per-token generation latency in milliseconds. Used by "
+            "the multi-SLO scheduler to classify requests into SLO bins."
+        ),
+    )
 
     vllm_xargs: dict[str, str | int | float | list[str | int | float]] | None = Field(
         default=None,
@@ -485,6 +492,7 @@ class ChatCompletionRequest(OpenAIBaseModel):
             allowed_token_ids=self.allowed_token_ids,
             extra_args=extra_args or None,
             skip_clone=True,  # Created fresh per request, safe to skip clone
+            slo_per_token_latency_ms=self.slo_per_token_latency_ms,
         )
 
     @model_validator(mode="before")

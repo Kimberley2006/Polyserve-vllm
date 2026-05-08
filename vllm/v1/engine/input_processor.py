@@ -633,6 +633,11 @@ class InputProcessor:
             data_parallel_rank=data_parallel_rank,
             trace_headers=trace_headers,
             resumable=resumable,
+            slo_per_token_latency_ms=(
+                sampling_params.slo_per_token_latency_ms
+                if sampling_params is not None
+                else None
+            ),
         )
 
     def _validate_model_inputs(

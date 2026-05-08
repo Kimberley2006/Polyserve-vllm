@@ -35,44 +35,51 @@ def _remove_oldest_instances(instances: dict[str, Any]) -> None:
 
 
 def _listen_for_register(poller, router_socket):
+    import sys
+    print("ZMQ listener thread started", flush=True)
     while True:
-        socks = dict(poller.poll())
-        if router_socket in socks:
-            remote_address, message = router_socket.recv_multipart()
-            # data: {"type": "P", "http_address": "ip:port",
-            #        "zmq_address": "ip:port"}
-            data = msgpack.loads(message)
-            if data["type"] == "P":
-                global prefill_instances
-                global prefill_cv
-                with prefill_cv:
-                    node = prefill_instances.get(data["http_address"], None)
-                    prefill_instances[data["http_address"]] = (
-                        data["zmq_address"],
-                        time.time() + DEFAULT_PING_SECONDS,
-                    )
-                    _remove_oldest_instances(prefill_instances)
+        try:
+            socks = dict(poller.poll(5000))
+            if router_socket in socks:
+                remote_address, message = router_socket.recv_multipart()
+                # data: {"type": "P", "http_address": "ip:port",
+                #        "zmq_address": "ip:port"}
+                data = msgpack.loads(message)
+                node = None
+                if data["type"] == "P":
+                    global prefill_instances
+                    global prefill_cv
+                    with prefill_cv:
+                        node = prefill_instances.get(data["http_address"], None)
+                        prefill_instances[data["http_address"]] = (
+                            data["zmq_address"],
+                            time.time() + DEFAULT_PING_SECONDS,
+                        )
+                        _remove_oldest_instances(prefill_instances)
 
-            elif data["type"] == "D":
-                global decode_instances
-                global decode_cv
-                with decode_cv:
-                    node = decode_instances.get(data["http_address"], None)
-                    decode_instances[data["http_address"]] = (
-                        data["zmq_address"],
-                        time.time() + DEFAULT_PING_SECONDS,
+                elif data["type"] == "D":
+                    global decode_instances
+                    global decode_cv
+                    with decode_cv:
+                        node = decode_instances.get(data["http_address"], None)
+                        decode_instances[data["http_address"]] = (
+                            data["zmq_address"],
+                            time.time() + DEFAULT_PING_SECONDS,
+                        )
+                        _remove_oldest_instances(decode_instances)
+                else:
+                    print(
+                        "Unexpected, Received message from %s, data: %s",
+                        remote_address,
+                        data,
+                        flush=True,
                     )
-                    _remove_oldest_instances(decode_instances)
-            else:
-                print(
-                    "Unexpected, Received message from %s, data: %s",
-                    remote_address,
-                    data,
-                )
-                return
+                    return
 
-            if node is None:
-                print(f"🔵Add [HTTP:{data['http_address']}, ZMQ:{data['zmq_address']}]")
+                if node is None:
+                    print(f"🔵Add [HTTP:{data['http_address']}, ZMQ:{data['zmq_address']}]", flush=True)
+        except Exception as e:
+            print(f"ZMQ listener error: {e}", flush=True)
 
 
 def start_service_discovery(hostname, port):
@@ -112,12 +119,19 @@ async def forward_request(url, data, request_id):
         }
         async with session.post(url=url, json=data, headers=headers) as response:
             if response.status == 200:
-                if True:
-                    async for chunk_bytes in response.content.iter_chunked(1024):
-                        yield chunk_bytes
-                else:
-                    content = await response.read()
-                    yield content
+                async for chunk_bytes in response.content.iter_any():
+                    yield chunk_bytes
+
+
+async def forward_request_full(url, data, request_id):
+    """Non-streaming: read the complete response and return bytes."""
+    async with aiohttp.ClientSession(timeout=AIOHTTP_TIMEOUT) as session:
+        headers = {
+            "Authorization": f"Bearer {os.environ.get('OPENAI_API_KEY')}",
+            "X-Request-Id": request_id,
+        }
+        async with session.post(url=url, json=data, headers=headers) as response:
+            return await response.read()
 
 
 @app.route("/v1/completions", methods=["POST"])
@@ -160,17 +174,33 @@ async def handle_request():
         )
 
         # finish prefill
-        async for _ in forward_request(
-            f"http://{prefill_addr}{request.path}", prefill_request, request_id
-        ):
-            continue
+        is_stream = original_request_data.get("stream", False)
+        if is_stream:
+            async for _ in forward_request(
+                f"http://{prefill_addr}{request.path}", prefill_request, request_id
+            ):
+                continue
+        else:
+            await forward_request_full(
+                f"http://{prefill_addr}{request.path}", prefill_request, request_id
+            )
 
         # return decode
-        generator = forward_request(
-            f"http://{decode_addr}{request.path}", original_request_data, request_id
-        )
-        response = await make_response(generator)
-        response.timeout = None
+        if is_stream:
+            generator = forward_request(
+                f"http://{decode_addr}{request.path}", original_request_data, request_id
+            )
+            response = await make_response(generator)
+            response.timeout = None
+            response.headers["Content-Type"] = "text/event-stream"
+            response.headers["Cache-Control"] = "no-cache"
+            response.headers["X-Accel-Buffering"] = "no"
+        else:
+            body = await forward_request_full(
+                f"http://{decode_addr}{request.path}", original_request_data, request_id
+            )
+            response = await make_response(body)
+            response.headers["Content-Type"] = "application/json"
 
         return response
 
@@ -185,6 +215,6 @@ async def handle_request():
 
 
 if __name__ == "__main__":
-    t = start_service_discovery("0.0.0.0", 30001)
+    t = start_service_discovery("0.0.0.0", 35001)
     app.run(host="0.0.0.0", port=10001)
     t.join()

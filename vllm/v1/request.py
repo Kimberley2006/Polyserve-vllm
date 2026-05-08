@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any, Optional
-
+from typing import ClassVar
 import torch
 
 from vllm.multimodal.inputs import MultiModalFeatureSpec
@@ -57,6 +57,9 @@ class StreamingUpdate:
 
 
 class Request:
+    # Default SLO bin thresholds (ms/token).
+    SLO_BIN_THRESHOLDS: ClassVar[list[float]] = [50.0, 200.0]
+
     def __init__(
         self,
         request_id: str,
@@ -74,11 +77,22 @@ class Request:
         trace_headers: Mapping[str, str] | None = None,
         block_hasher: Callable[["Request"], list["BlockHash"]] | None = None,
         resumable: bool = False,
+        slo_per_token_latency_ms: float | None = None,
     ) -> None:
         self.request_id = request_id
         self.client_index = client_index
         self.priority = priority
         self.sampling_params = sampling_params
+        # PolyServe: SLO fields.
+        # Fallback to sampling_params if not explicitly provided.
+        if slo_per_token_latency_ms is None and sampling_params is not None:
+            slo_per_token_latency_ms = getattr(
+                sampling_params, 'slo_per_token_latency_ms', None
+            )
+        self.slo_per_token_latency_ms = slo_per_token_latency_ms
+        self.slo_deadline: float = float('inf')
+        self.slo_bin: int = len(Request.SLO_BIN_THRESHOLDS)
+        self.wait_start_time: float = 0.0
         self.pooling_params = pooling_params
         # Because of LoRA, the eos token id can be different for each request.
         self.eos_token_id = eos_token_id
@@ -87,6 +101,10 @@ class Request:
             sampling_params
         )
         self.arrival_time = arrival_time if arrival_time is not None else time.time()
+
+        # PolyServe: compute SLO deadline and bin after max_tokens is known.
+        # This is done in _compute_slo() which is called after max_tokens
+        # initialization below.
 
         self.status = RequestStatus.WAITING
         self.events: list[EngineCoreEvent] = []
@@ -117,6 +135,10 @@ class Request:
         self.num_prompt_tokens = length_from_prompt_token_ids_or_embeds(
             prompt_token_ids, prompt_embeds
         )
+
+        # PolyServe: compute SLO deadline and bin after max_tokens and
+        # num_prompt_tokens are known.
+        self._compute_slo()
         self._output_token_ids: list[int] = []
         self._all_token_ids: list[int] = (
             self.prompt_token_ids.copy()
@@ -192,6 +214,7 @@ class Request:
             trace_headers=request.trace_headers,
             block_hasher=block_hasher,
             resumable=request.resumable,
+            slo_per_token_latency_ms=request.slo_per_token_latency_ms,
         )
 
     def append_output_token_ids(
@@ -267,6 +290,43 @@ class Request:
             return None
         events, self.events = self.events, []
         return events
+
+    def _compute_slo(self) -> None:
+        """Compute SLO deadline and bin from slo_per_token_latency_ms."""
+        if self.slo_per_token_latency_ms is not None and self.slo_per_token_latency_ms > 0:
+            total_tokens = self.num_prompt_tokens + self.max_tokens
+            self.slo_deadline = (
+                self.arrival_time
+                + total_tokens * self.slo_per_token_latency_ms / 1000.0
+            )
+            self.slo_bin = self._classify_slo_bin()
+        else:
+            self.slo_deadline = float('inf')
+            self.slo_bin = len(Request.SLO_BIN_THRESHOLDS)
+
+    def _classify_slo_bin(self) -> int:
+        """Classify into SLO bin based on per-token latency threshold."""
+        thresholds = Request.SLO_BIN_THRESHOLDS
+        for i, threshold in enumerate(thresholds):
+            if self.slo_per_token_latency_ms <= threshold:
+                return i
+        return len(thresholds)
+
+    def get_urgency(self, current_time: float | None = None) -> float:
+        """Compute urgency score. Higher value = more urgent."""
+        if self.slo_deadline == float('inf'):
+            return 0.0
+        now = current_time if current_time is not None else time.time()
+        remaining_time = self.slo_deadline - now
+        if remaining_time <= 0:
+            return float('inf')
+        remaining_tokens = max(
+            self.num_tokens - self.num_computed_tokens, 1
+        )
+        slack = remaining_time / remaining_tokens
+        if slack <= 0:
+            return float('inf')
+        return 1.0 / slack
 
     def __lt__(self, other: "Request") -> bool:
         """

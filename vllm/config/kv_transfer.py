@@ -69,6 +69,23 @@ class KVTransferConfig:
     'recompute': reschedule the request to recompute failed blocks (default)
     'fail': immediately fail the request with an error finish reason"""
 
+    # PolyServe: SLO-aware PD disaggregation config.
+    slo_pd_enabled: bool = False
+    """Enable SLO-aware PD disaggregation. When True, the PDCoordinator
+    will route requests to prefill/decode instances based on SLO bin
+    and current load using Load Gradient Routing."""
+
+    slo_pd_prefill_routing: str = "load_gradient"
+    """Routing strategy for prefill instances:
+    - 'load_gradient': Route to highest-load instance that still meets SLO.
+    - 'round_robin': Simple round-robin across instances.
+    - 'least_loaded': Route to least loaded instance."""
+
+    slo_pd_num_decode_per_prefill: int = 3
+    """Number of decode instances per prefill instance in PD disaggregation.
+    Used by PDCoordinator for load-balanced routing and by SLOScheduler
+    to determine decode slot expansion ratio."""
+
     def compute_hash(self) -> str:
         """
         WARNING: Whenever a new field is added to this config,

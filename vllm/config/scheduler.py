@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 logger = init_logger(__name__)
 
 RunnerType = Literal["generate", "pooling", "draft"]
-SchedulerPolicy = Literal["fcfs", "priority"]
+SchedulerPolicy = Literal["fcfs", "priority", "multi_slo"]
 
 
 @config
@@ -105,7 +105,9 @@ class SchedulerConfig:
     - "fcfs" means first come first served, i.e. requests are handled in order
     of arrival.\n
     - "priority" means requests are handled based on given priority (lower
-    value means earlier handling) and time of arrival deciding any ties)."""
+    value means earlier handling) and time of arrival deciding any ties).\n
+    - "multi_slo" enables PolyServe SLO-aware scheduling with urgency-based
+    ordering, dynamic chunking, and SLO-driven preemption."""
 
     disable_chunked_mm_input: bool = False
     """If set to true and chunked prefill is enabled, we do not want to
@@ -135,6 +137,27 @@ class SchedulerConfig:
     avoid gaps in GPU utilization, leading to better latency and throughput.
     """
 
+    # PolyServe: Multi-SLO scheduling parameters.
+    slo_num_bins: int = Field(default=3, ge=1)
+    """Number of SLO bins for classifying requests by latency requirement."""
+
+    slo_bin_thresholds: list[float] = Field(default_factory=lambda: [50.0, 200.0])
+    """Per-token latency thresholds (ms) for SLO bin boundaries.
+    Request with slo <= thresholds[0] goes to bin 0 (tightest),
+    thresholds[i-1] < slo <= thresholds[i] goes to bin i,
+    slo > thresholds[-1] goes to the last bin (loosest).
+    Length should be slo_num_bins - 1."""
+
+    slo_urgency_escalation: float = Field(default=0.8, ge=0.0, le=1.0)
+    """SLO attainment threshold below which urgency boost is triggered.
+    When a bin's attainment rate drops below this value, requests in
+    that bin receive higher scheduling priority."""
+
+    slo_pd_decode_slot_ratio: float = Field(default=3.0, ge=1.0)
+    """For PD disaggregation: decode instances expand max_num_seqs by this
+    ratio. P:D=1:3 means 1 prefill to 3 decode instances, so decode
+    instances need 3x the concurrent slots to handle the combined load."""
+
     stream_interval: int = Field(default=1, ge=1)
     """The interval (or buffer size) for streaming in terms of token length.
     A smaller value (1) makes streaming smoother by sending each token immediately,
@@ -154,6 +177,10 @@ class SchedulerConfig:
 
     def get_scheduler_cls(self) -> type["SchedulerInterface"]:
         if self.scheduler_cls is None:
+            if self.policy == "multi_slo":
+                from vllm.v1.core.sched.slo_scheduler import SLOScheduler
+
+                return SLOScheduler
             if self.async_scheduling:
                 from vllm.v1.core.sched.async_scheduler import AsyncScheduler
 

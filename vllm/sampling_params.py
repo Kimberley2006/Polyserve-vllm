@@ -252,6 +252,13 @@ class SamplingParams(
 
     skip_reading_prefix_cache: bool | None = None
 
+    # PolyServe: per-token latency SLO in milliseconds.
+    slo_per_token_latency_ms: float | None = None
+    """Target per-token generation latency in milliseconds. Used by the
+    multi-SLO scheduler to classify requests into SLO bins and prioritize
+    scheduling accordingly. Lower values indicate tighter latency
+    requirements."""
+
     @staticmethod
     def from_optional(
         n: int | None = 1,
@@ -283,6 +290,7 @@ class SamplingParams(
         allowed_token_ids: list[int] | None = None,
         extra_args: dict[str, Any] | None = None,
         skip_clone: bool = False,
+        slo_per_token_latency_ms: float | None = None,
     ) -> "SamplingParams":
         if logit_bias is not None:
             # Convert token_id to integer
@@ -324,6 +332,7 @@ class SamplingParams(
             allowed_token_ids=allowed_token_ids,
             extra_args=extra_args,
             skip_clone=skip_clone,
+            slo_per_token_latency_ms=slo_per_token_latency_ms,
         )
 
     def __post_init__(self) -> None:

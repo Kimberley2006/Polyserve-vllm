@@ -1,0 +1,402 @@
+[
+  {
+    "config": {
+      "input_len": 1024,
+      "output_len": 3072,
+      "pd_ratio_approx": "N/A",
+      "request_rate": 2.0,
+      "range_ratio": 0.0,
+      "tp": "1",
+      "completed": 100,
+      "failed": 0
+    },
+    "ttft": {
+      "mean": 378.45249111764133,
+      "median": 372.18082102481276,
+      "p90": 425.3129882737994,
+      "p99": 464.95448757894343,
+      "min": 307.9429769422859,
+      "max": 473.6870520282537
+    },
+    "tpot": {
+      "mean": 15.316336964554562,
+      "median": 15.324652535124864,
+      "p90": 16.638277798612975,
+      "p99": 16.979042189190448,
+      "min": 13.212635506336307,
+      "max": 16.987361148765807
+    },
+    "e2el": {
+      "mean": 47414.923309264705,
+      "median": 47438.414789852686,
+      "p90": 51484.62425114121,
+      "p99": 52524.9474622705,
+      "min": 40948.24024895206,
+      "max": 52536.72681329772
+    },
+    "throughput": {
+      "raw": {
+        "request_per_s": 0.16255580661958202,
+        "output_tokens_per_s": 499.37143793535597,
+        "total_tokens_per_s": 665.828583913808
+      },
+      "effective": {
+        "request_per_s": 0.16255580661958202,
+        "output_tokens_per_s": 499.37143793535597
+      }
+    },
+    "slo": {
+      "total_requests": 100,
+      "slo_met_count": 100,
+      "slo_achievement_rate": 1.0,
+      "ttft_tiers": {
+        "excellent": 0,
+        "good": 100,
+        "acceptable": 0,
+        "poor": 0
+      },
+      "tpot_tiers": {
+        "excellent": 100,
+        "good": 0,
+        "acceptable": 0,
+        "poor": 0
+      },
+      "e2el_tiers": {
+        "excellent": 100,
+        "good": 0,
+        "acceptable": 0,
+        "poor": 0
+      },
+      "overall_tiers": {
+        "excellent": 0,
+        "good": 100,
+        "acceptable": 0,
+        "poor": 0
+      },
+      "ttft_tiers_pct": {
+        "excellent": 0.0,
+        "good": 100.0,
+        "acceptable": 0.0,
+        "poor": 0.0
+      },
+      "tpot_tiers_pct": {
+        "excellent": 100.0,
+        "good": 0.0,
+        "acceptable": 0.0,
+        "poor": 0.0
+      },
+      "e2el_tiers_pct": {
+        "excellent": 100.0,
+        "good": 0.0,
+        "acceptable": 0.0,
+        "poor": 0.0
+      },
+      "overall_tiers_pct": {
+        "excellent": 0.0,
+        "good": 100.0,
+        "acceptable": 0.0,
+        "poor": 0.0
+      }
+    }
+  },
+  {
+    "config": {
+      "input_len": 256,
+      "output_len": 768,
+      "pd_ratio_approx": "N/A",
+      "request_rate": "inf",
+      "range_ratio": 0.0,
+      "tp": "1",
+      "completed": 300,
+      "failed": 0
+    },
+    "ttft": {
+      "mean": 3926.6149825711423,
+      "median": 3950.637106434442,
+      "p90": 6319.223742955364,
+      "p99": 6429.308776741382,
+      "min": 1330.361362081021,
+      "max": 6429.413923993707
+    },
+    "tpot": {
+      "mean": 82.84266109086849,
+      "median": 86.11679062638262,
+      "p90": 117.42119560157212,
+      "p99": 119.87842784716713,
+      "min": 52.689413982959564,
+      "max": 119.96501146158812
+    },
+    "e2el": {
+      "mean": 67466.93603926725,
+      "median": 70001.96953734849,
+      "p90": 96195.00655927695,
+      "p99": 98373.01249516197,
+      "min": 42027.388798072934,
+      "max": 98442.55619007163
+    },
+    "throughput": {
+      "raw": {
+        "request_per_s": 3.046151926164534,
+        "output_tokens_per_s": 2339.4446792943622,
+        "total_tokens_per_s": 3119.259572392483
+      },
+      "effective": {
+        "request_per_s": 0.0,
+        "output_tokens_per_s": 0.0
+      }
+    },
+    "slo": {
+      "total_requests": 300,
+      "slo_met_count": 0,
+      "slo_achievement_rate": 0.0,
+      "ttft_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 0,
+        "poor": 300
+      },
+      "tpot_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 232,
+        "poor": 68
+      },
+      "e2el_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 223,
+        "poor": 77
+      },
+      "overall_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 0,
+        "poor": 300
+      },
+      "ttft_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 0.0,
+        "poor": 100.0
+      },
+      "tpot_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 77.33333333333333,
+        "poor": 22.666666666666664
+      },
+      "e2el_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 74.33333333333333,
+        "poor": 25.666666666666664
+      },
+      "overall_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 0.0,
+        "poor": 100.0
+      }
+    }
+  },
+  {
+    "config": {
+      "input_len": 512,
+      "output_len": 1530,
+      "pd_ratio_approx": "N/A",
+      "request_rate": "inf",
+      "range_ratio": 0.0,
+      "tp": "1",
+      "completed": 299,
+      "failed": 1
+    },
+    "ttft": {
+      "mean": 65644.5591921794,
+      "median": 4476.131323957816,
+      "p90": 170196.5245718835,
+      "p99": 224351.4240847202,
+      "min": 828.1072839163244,
+      "max": 224837.28644205257
+    },
+    "tpot": {
+      "mean": 61.46282890979932,
+      "median": 59.4230105257851,
+      "p90": 99.4149992111858,
+      "p99": 107.5652287184725,
+      "min": 28.887219770571843,
+      "max": 108.0935378540732
+    },
+    "e2el": {
+      "mean": 159984.64992945007,
+      "median": 160223.5865694238,
+      "p90": 261277.96842823736,
+      "p99": 269099.28505980875,
+      "min": 60302.8233028017,
+      "max": 269188.42213600874
+    },
+    "throughput": {
+      "raw": {
+        "request_per_s": 1.1106089477158871,
+        "output_tokens_per_s": 1705.8953436916026,
+        "total_tokens_per_s": 2274.527124922137
+      },
+      "effective": {
+        "request_per_s": 0.014857644785496818,
+        "output_tokens_per_s": 22.821342390523114
+      }
+    },
+    "slo": {
+      "total_requests": 300,
+      "slo_met_count": 4,
+      "slo_achievement_rate": 0.013333333333333334,
+      "ttft_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 4,
+        "poor": 296
+      },
+      "tpot_tiers": {
+        "excellent": 13,
+        "good": 91,
+        "acceptable": 167,
+        "poor": 29
+      },
+      "e2el_tiers": {
+        "excellent": 0,
+        "good": 54,
+        "acceptable": 89,
+        "poor": 157
+      },
+      "overall_tiers": {
+        "excellent": 0,
+        "good": 0,
+        "acceptable": 4,
+        "poor": 296
+      },
+      "ttft_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 1.3333333333333335,
+        "poor": 98.66666666666667
+      },
+      "tpot_tiers_pct": {
+        "excellent": 4.333333333333334,
+        "good": 30.333333333333336,
+        "acceptable": 55.666666666666664,
+        "poor": 9.666666666666666
+      },
+      "e2el_tiers_pct": {
+        "excellent": 0.0,
+        "good": 18.0,
+        "acceptable": 29.666666666666668,
+        "poor": 52.33333333333333
+      },
+      "overall_tiers_pct": {
+        "excellent": 0.0,
+        "good": 0.0,
+        "acceptable": 1.3333333333333335,
+        "poor": 98.66666666666667
+      }
+    }
+  },
+  {
+    "config": {
+      "input_len": 1024,
+      "output_len": 384,
+      "pd_ratio_approx": "N/A",
+      "request_rate": "inf",
+      "range_ratio": 0.0,
+      "tp": "1",
+      "completed": 25,
+      "failed": 175
+    },
+    "ttft": {
+      "mean": 1342.0563622529153,
+      "median": 0.0,
+      "p90": 4120.410324842669,
+      "p99": 4988.309853847604,
+      "min": 0.0,
+      "max": 5204.347214894369
+    },
+    "tpot": {
+      "mean": 22.537444385644207,
+      "median": 0.0,
+      "p90": 65.04608693299694,
+      "p99": 126.77526149534528,
+      "min": 0.0,
+      "max": 180.20366648185177
+    },
+    "e2el": {
+      "mean": 33440.49625549349,
+      "median": 0.0,
+      "p90": 112562.51941325609,
+      "p99": 112629.48170898715,
+      "min": 0.0,
+      "max": 112636.27959904261
+    },
+    "throughput": {
+      "raw": {
+        "request_per_s": 0.2217328286226403,
+        "output_tokens_per_s": 681.163249528751,
+        "total_tokens_per_s": 908.2176660383346
+      },
+      "effective": {
+        "request_per_s": 1.028840324809051,
+        "output_tokens_per_s": 108.98611992460015
+      }
+    },
+    "slo": {
+      "total_requests": 200,
+      "slo_met_count": 116,
+      "slo_achievement_rate": 0.58,
+      "ttft_tiers": {
+        "excellent": 112,
+        "good": 0,
+        "acceptable": 4,
+        "poor": 84
+      },
+      "tpot_tiers": {
+        "excellent": 113,
+        "good": 59,
+        "acceptable": 22,
+        "poor": 6
+      },
+      "e2el_tiers": {
+        "excellent": 112,
+        "good": 25,
+        "acceptable": 0,
+        "poor": 63
+      },
+      "overall_tiers": {
+        "excellent": 112,
+        "good": 0,
+        "acceptable": 4,
+        "poor": 84
+      },
+      "ttft_tiers_pct": {
+        "excellent": 56.00000000000001,
+        "good": 0.0,
+        "acceptable": 2.0,
+        "poor": 42.0
+      },
+      "tpot_tiers_pct": {
+        "excellent": 56.49999999999999,
+        "good": 29.5,
+        "acceptable": 11.0,
+        "poor": 3.0
+      },
+      "e2el_tiers_pct": {
+        "excellent": 56.00000000000001,
+        "good": 12.5,
+        "acceptable": 0.0,
+        "poor": 31.5
+      },
+      "overall_tiers_pct": {
+        "excellent": 56.00000000000001,
+        "good": 0.0,
+        "acceptable": 2.0,
+        "poor": 42.0
+      }
+    }
+  }
+]
